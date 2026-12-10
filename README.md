@@ -6,6 +6,9 @@ Shared build configuration for the Android apps. Sibling to
 submodule under `packages/`.
 
 Public on purpose. Nothing here is secret, and a public submodule needs no token to clone.
+It holds no data and runs nothing itself.
+
+Notion page: https://app.notion.com/p/41f3d21467878179bfe1d5894c284121
 
 ```
 libs.versions.toml                  the single version catalog
@@ -113,6 +116,11 @@ jobs:
     secrets: inherit
 ```
 
+Note the submodule path has no `/**`. A submodule bump changes the gitlink path itself
+(`:160000 160000 abc def M packages/android-config`), and a `/**` pattern needs a segment
+beneath it, so it would never match: the app would take a catalog update without ever
+building or releasing.
+
 ## What the convention plugin sets
 
 Applied by `id("dev.evanhynes.android.app")`:
@@ -137,11 +145,6 @@ embedded Kotlin is too old to compile against KSP's current metadata:
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 ```
 
-Note the submodule path has no `/**`. A submodule bump changes the gitlink path itself
-(`:160000 160000 abc def M packages/android-config`), and a `/**` pattern needs a segment
-beneath it, so it would never match: the app would take a catalog update without ever
-building or releasing.
-
 ## Submodules
 
 The workflow initialises **only** `packages/android-config`, not every submodule. A consuming
@@ -151,13 +154,8 @@ not ask for them, and no PAT is needed anywhere in this pipeline.
 
 ## Environment config
 
-The workflow writes `mobile/local.properties` before building, from repo-level settings:
-
-| Source | Key |
-|---|---|
-| `vars.API_BASE_URL` | `api.base.url` |
-| `secrets.DEVICE_API_KEY` | `device.api.key` |
-| `secrets.GOOGLE_MAPS_API_KEY` | `google.maps.api.key` |
+The workflow writes `mobile/local.properties` before building, from repo-level variables and
+secrets. The "Write local.properties" step in `android-app.yml` lists which.
 
 Only keys that are set get written, so an app that does not use one falls back to its build
 default. Apps read them the usual way and expose what they need as `buildConfigField`:
@@ -181,8 +179,7 @@ Blank counts as missing. An unset GitHub secret arrives as an empty string rathe
 absent variable, so without that check a forgotten secret yields a broken signing config
 instead of a clean fallback.
 
-Repo secrets for a release: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`,
-`RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
+The secrets a release needs are the ones the `release` job in `android-app.yml` reads.
 
 ## Local development
 
@@ -199,8 +196,9 @@ On macOS, `brew install openjdk@17` if `/usr/libexec/java_home -v 17` finds noth
 ## The sample
 
 `sample/` is a minimal Compose app wired to the convention plugin exactly as a real app is.
-CI builds it on every push. It exists so a change here cannot silently break four apps that
-would only find out on their next submodule bump.
+CI builds it on every pull request and every push to `main` (`.github/workflows/ci.yml`). It
+exists so a change here cannot silently break the apps, which would only find out on their next
+submodule bump.
 
 ```bash
 cd sample && ./gradlew ktlintCheck lintDebug testDebugUnitTest assembleDebug
@@ -208,44 +206,31 @@ cd sample && ./gradlew ktlintCheck lintDebug testDebugUnitTest assembleDebug
 
 ## Versions
 
-On AGP 9 and Gradle 9. AGP 8.13 was the original target, since it reaches compileSdk 36
-without the AGP 9 migration, but current AndroidX has moved past it: Compose BOM 2026.08.00
-pulls `runtime-saveable` 1.12.0, which requires AGP 9.1+ and compileSdk 37. Pinning a stale
-Compose to stay on 8.x was the worse trade.
-
-`compileSdk` is 37 so the apps compile against the newest APIs. `targetSdk` stays 36, so
-nothing opts into Android 17 runtime behaviour changes until something needs them.
+The comment at the top of `libs.versions.toml` says why the apps are on AGP 9 rather than 8,
+and why `compileSdk` is ahead of `targetSdk`.
 
 ## Dependency updates
 
-Renovate is configured in `renovate.json` and scoped deliberately:
+Renovate is configured in `renovate.json` and scoped deliberately. `enabledManagers` is a
+whitelist, so nothing else is ever picked up. Updates arrive in groups rather than a stream, and
+each group's `description` says why it exists. The toolchain is one group on purpose: AGP,
+Kotlin, KSP and Gradle have to stay mutually compatible, so a half-applied bump is worse than no
+bump.
 
-```json
-"enabledManagers": ["gradle", "gradle-wrapper", "github-actions"]
-```
-
-`enabledManagers` is a whitelist, so nothing else is ever picked up. Updates arrive in
-three groups rather than a stream:
-
-| Group | Contents |
-|---|---|
-| android build toolchain | AGP, Kotlin, KSP, ktlint, and the Gradle distribution |
-| androidx | everything under `androidx.*` |
-| github actions | the SHA-pinned actions in the reusable workflow |
-
-The toolchain is one group on purpose: AGP, Kotlin, KSP and Gradle have to stay mutually
-compatible, so a half-applied bump is worse than no bump.
-
-Daily, overnight: `"schedule": ["before 6am"]` with `"timezone": "Europe/London"`, so PRs
-are waiting in the morning rather than arriving mid-task. The timezone is set explicitly
-because Renovate defaults to UTC, which drifts against local time across DST.
+Renovate runs daily, overnight in local time (`schedule` and `timezone`), so PRs are waiting
+in the morning rather than arriving mid-task. The timezone is set explicitly because Renovate
+defaults to UTC, which drifts against local time across DST.
 
 Weekly was the first attempt and was wrong: this repo exists to hold dependency versions,
 so a seven-day window leaves a stale toolchain unnoticed for most of it.
 
-Rate limiting is separate from the schedule. Renovate's defaults cap new PRs at 2 per hour,
-and `prConcurrentLimit: 3` caps open PRs at 3, so the steady state is a few PRs refreshed
-as they are merged.
+Rate limiting is separate from the schedule: Renovate's hourly default and `prConcurrentLimit`
+keep the steady state to a few PRs, refreshed as they are merged.
 
-Because every consuming app takes its versions from this catalog, one merged PR here is
-the update for all of them. Each app then picks it up by bumping its submodule pointer.
+## How changes reach the apps
+
+The catalog and the convention plugin reach an app when it bumps its submodule pointer, so one
+merged PR here is the update for every app, taken at each app's own pace.
+
+The reusable workflow is different. Apps call `android-app.yml` at `@main`, so a merge that
+changes it reaches every app's next Android run at once.

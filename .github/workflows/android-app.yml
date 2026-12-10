@@ -2,7 +2,7 @@ name: Android app
 
 # Reusable build/release pipeline for every consuming Android app. An app's own workflow
 # is a handful of lines that calls this one, so the version logic, signing and release steps
-# exist once rather than in four slightly-diverged copies.
+# exist once rather than in a slightly diverged copy per app.
 #
 #   jobs:
 #     android:
