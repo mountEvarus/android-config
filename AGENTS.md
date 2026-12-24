@@ -23,7 +23,7 @@ There is no changelog in this repo.
 cd sample && ./gradlew ktlintCheck lintDebug testDebugUnitTest assembleDebug   # ci.yml
 ```
 
-Needs JDK 17 and the Android SDK (`README.md`, "Local development").
+Needs JDK 21 and the Android SDK (`README.md`, "Local development").
 
 ## Conventions
 

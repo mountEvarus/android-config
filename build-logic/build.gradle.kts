@@ -3,7 +3,7 @@ plugins {
 }
 
 java {
-    toolchain { languageVersion = JavaLanguageVersion.of(17) }
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
 }
 
 // `implementation`, not `compileOnly`: the convention plugin applies these by id, so the
