@@ -130,7 +130,7 @@ Applied by `id("dev.evanhynes.android.app")`:
 - `compileSdk`, `targetSdk`, `minSdk` from the catalog
 - `versionName`/`versionCode` from `version.properties` plus the CI run number
 - the release signing config, from `keystore.properties` or `RELEASE_KEYSTORE_*`
-- JDK 17 source/target and jvmTarget
+- JDK 21 source/target and jvmTarget
 - Android Lint with `abortOnError` (errors fail the build, warnings are reported)
 - unit tests with Android resources and default return values enabled
 
@@ -183,15 +183,14 @@ The secrets a release needs are the ones the `release` job in `android-app.yml` 
 
 ## Local development
 
-AGP 9 needs **JDK 17**. A machine whose default `java` is newer will fail before Gradle
-starts, with a message about the Gradle daemon rather than about the JDK, so it is worth
-checking first:
+Use JDK 21 for Gradle and Robolectric. On macOS with Homebrew, install
+`openjdk@21` and run the build from the app’s Gradle directory:
 
-```bash
-JAVA_HOME=$(/usr/libexec/java_home -v 17) ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleDebug
+```sh
+export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+./gradlew assembleDebug
 ```
-
-On macOS, `brew install openjdk@17` if `/usr/libexec/java_home -v 17` finds nothing.
 
 ## The sample
 
