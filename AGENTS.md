@@ -27,8 +27,8 @@ Needs JDK 17 and the Android SDK (`README.md`, "Local development").
 
 ## Conventions
 
-- Apps call `android-app.yml` at `@main`, so a merge that changes it reaches every app's next
-  run at once. The catalog and plugin reach an app only when it bumps its submodule.
+- Apps pin a release tag for the workflow and a submodule commit for the catalog and plugin.
+  Use a new tag for each workflow release.
 - The repo is public and apps clone it with no token, so nothing secret goes here. Keys and
   signing material stay in each app's GitHub secrets.
 

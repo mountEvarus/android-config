@@ -109,7 +109,7 @@ concurrency:
 
 jobs:
   android:
-    uses: mountEvarus/android-config/.github/workflows/android-app.yml@main
+    uses: mountEvarus/android-config/.github/workflows/android-app.yml@v1
     with:
       app-name: foo
       release-title: Foo (Android)
@@ -232,5 +232,5 @@ keep the steady state to a few PRs, refreshed as they are merged.
 The catalog and the convention plugin reach an app when it bumps its submodule pointer, so one
 merged PR here is the update for every app, taken at each app's own pace.
 
-The reusable workflow is different. Apps call `android-app.yml` at `@main`, so a merge that
-changes it reaches every app's next Android run at once.
+Apps pin the reusable workflow separately in their Android workflow. After the sample passes CI,
+publish a new tag and update callers by pull request. Keep published tags fixed.
