@@ -109,7 +109,7 @@ concurrency:
 
 jobs:
   android:
-    uses: mountEvarus/android-config/.github/workflows/android-app.yml@v1
+    uses: mountEvarus/android-config/.github/workflows/android-app.yml@v2
     with:
       app-name: foo
       release-title: Foo (Android)
